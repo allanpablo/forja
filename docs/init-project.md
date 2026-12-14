@@ -5,7 +5,7 @@ usa. O gerador é `bin/init-project.ts`; a conexão vem de `lib/project-wiring.t
 
 ```bash
 forja workspace:init                                   # uma vez por máquina
-forja project:new meu-projeto --ai claude,codex
+forja project:new meu-projeto -- --ai claude,codex
 cd ~/forja-workspace/projects/meu-projeto
 forja project:wire --check                             # tudo conectado?
 forja status                                           # memória indexada, specs, handoffs

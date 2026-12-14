@@ -152,6 +152,8 @@ Details and upgrade notes: [CHANGELOG](CHANGELOG.md).
 
 ## ⚡ Quick start
 
+For a guided first project, follow [Getting started](docs/getting-started.md).
+
 ```bash
 # Install (the package is forjajs; the command is forja)
 npm install -g forjajs
@@ -164,7 +166,7 @@ forja setup              # add --yes to accept every default
 forja workspace:init
 
 # Create a new project (generated in ~/forja-workspace/projects/<name>, already wired to your AI)
-forja project:new my-project --ai claude,copilot
+forja project:new my-project -- --ai claude,copilot
 cd ~/forja-workspace/projects/my-project
 forja project:wire --check     # instructions, hooks, sub-agents and MCP connected
 forja status                   # memory indexed, specs, handoffs — then open your AI here
@@ -285,7 +287,7 @@ forja help [<command>|--all]               # the core, or one command's usage/ar
 
 # Workspace & projects
 forja workspace:init                       # create ~/forja-workspace
-forja project:new <name> --ai claude,copilot  # create a project in the workspace, wired to the AI
+forja project:new <name> -- --ai claude,copilot  # create a project in the workspace, wired to the AI
 forja project:wire [--check]               # (inside a project) connect/verify instructions, hooks, MCP
 forja project:upgrade --apply              # (inside a project) bring new scaffold + re-wire; --all for the workspace
 forja project:templates                    # validated templates (project:new --template) vs reference
@@ -436,10 +438,12 @@ The Forja-managed part of each instruction file lives between `<!-- forja:begin 
 
 ## Documentation
 
-The docs are written in **Brazilian Portuguese** — that's part of the project's identity. The CLI
-output, code, and ADRs are readable regardless of language.
+Most docs are written in **Brazilian Portuguese** — that's part of the project's identity. The
+first-project guide is also available in English. CLI output, code, and ADRs are readable regardless
+of language.
 
 - [`DOC-MAP.md`](DOC-MAP.md) — map by role and by topic (start here)
+- [`docs/getting-started.md`](docs/getting-started.md) — guided first project (English)
 - [`docs/commands.md`](docs/commands.md) — full command reference, generated from the registry (never hand-edited)
 - [`docs/processo-projeto.md`](docs/processo-projeto.md) — create vs update a project
 - [`docs/fluxo.md`](docs/fluxo.md) — the CLI-first cycle map

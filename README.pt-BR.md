@@ -119,6 +119,9 @@ Detalhes e notas de atualização: [CHANGELOG](CHANGELOG.md).
 
 ## ⚡ Quick start
 
+Para seguir o passo a passo completo até o primeiro projeto, veja
+[Primeiros passos](docs/primeiros-passos.md).
+
 ```bash
 # Instalar (o pacote é forjajs; o comando é forja)
 npm install -g forjajs
@@ -131,7 +134,7 @@ forja setup              # com --yes aceita todos os padrões
 forja workspace:init
 
 # Criar um projeto novo (gera em ~/forja-workspace/projects/<nome>, já conectado à sua IA)
-forja project:new meu-projeto --ai claude,copilot
+forja project:new meu-projeto -- --ai claude,copilot
 cd ~/forja-workspace/projects/meu-projeto
 forja project:wire --check     # instruções, hooks, sub-agents e MCP conectados
 forja status                   # memória indexada, specs, handoffs — depois abra sua IA aqui
@@ -239,7 +242,7 @@ forja help [<comando>|--all]               # os essenciais, ou uso/args/exemplos
 
 # Workspace & projetos
 forja workspace:init                       # cria ~/forja-workspace
-forja project:new <nome> --ai claude,copilot  # cria projeto no workspace, conectado à IA
+forja project:new <nome> -- --ai claude,copilot  # cria projeto no workspace, conectado à IA
 forja project:wire [--check]               # (no projeto) conecta/verifica instruções, hooks, MCP
 forja project:upgrade --apply              # (no projeto) peças novas de scaffold + religa (aditivo); --all p/ o workspace
 forja project:templates                    # templates validados (project:new --template) × referência
@@ -357,6 +360,7 @@ A parte gerenciada pelo Forja em cada arquivo de instrução fica entre `<!-- fo
 
 ## Documentação
 
+- [`docs/primeiros-passos.md`](docs/primeiros-passos.md) — passo a passo do primeiro projeto
 - [`DOC-MAP.md`](DOC-MAP.md) — mapa por papel e por tópico (comece aqui)
 - [`docs/commands.md`](docs/commands.md) — referência completa de comandos, gerada do registry (nunca editada à mão)
 - [`docs/processo-projeto.md`](docs/processo-projeto.md) — criar vs atualizar projeto
