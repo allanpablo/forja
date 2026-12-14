@@ -33,7 +33,7 @@ automaticamente: `workspace:init`, `project:new`, `project:list`, `project:upgra
 
 ```bash
 forja workspace:init
-forja project:new meu-produto --ai claude,codex
+forja project:new meu-produto -- --ai claude,codex
 forja project:list
 ```
 

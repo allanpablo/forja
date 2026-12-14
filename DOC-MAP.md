@@ -30,6 +30,7 @@ Ponto de entrada por papel. Para histórico de fases ver `CHANGELOG.md`; para de
 
 ### Developer
 - `docs/personas/developer/README.md`
+- `docs/primeiros-passos.md` / `docs/getting-started.md` — onboarding do primeiro projeto (pt-BR / English)
 - `docs/quick-reference.md` — atalhos e comandos
 - `docs/examples.md` — snippets prontos
 - `docs/dev-workflow.md`
@@ -55,6 +56,7 @@ Ponto de entrada por papel. Para histórico de fases ver `CHANGELOG.md`; para de
 | Manual operacional CLI-first | `docs/manual-operacional-cli-sdd-gsd.md` |
 | Modos embedded e studio | `docs/modos-de-operacao.md` |
 | Guia curto CLI-first | `docs/cli-first-operacao.md` |
+| Onboarding do primeiro projeto | `docs/primeiros-passos.md` · `docs/getting-started.md` |
 | Contrato de saída da CLI (`--json` + exit codes) | `docs/contrato-saida-cli.md` |
 | Mudanças recentes | `CHANGELOG.md` |
 | Decisões arquiteturais | `memory/90-decisions/` |
