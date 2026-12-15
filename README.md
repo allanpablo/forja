@@ -20,6 +20,18 @@
 
 ---
 
+## Proof from real work
+
+ForjaJS was used to build **RMAssist** — a system that started as a postgraduate
+project and went into production in a clinic where the author manages IT. Real
+users, large and constantly changing demand, built by one person alongside client
+work. Every change entered as a spec or an ADR before it became code, so when
+adjustments came weeks later, the reasoning was still in the repository — not in
+a dead chat session. No invented "hours saved" metric: the proof is a system
+running in a working clinic that did not collapse under changing demand.
+
+---
+
 ## Why Forja exists
 
 Coding agents are **amnesiac and undisciplined**: every session starts from zero, architecture
