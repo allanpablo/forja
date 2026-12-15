@@ -11,6 +11,7 @@
   },
   "files": [
     "dist/",
+    "!dist/apps/dashboard/.next/",
     "templates/",
     "lib/core/model-pricing.json",
     "prompts/",

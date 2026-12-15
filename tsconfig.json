@@ -27,5 +27,5 @@
     "forceConsistentCasingInFileNames": true
   },
     "include": ["lib/**/*", "scripts/**/*", "bin/**/*", "packages/**/*", "apps/**/*"],
-  "exclude": ["node_modules", "dist", "docs/archive", "lib/templates"]
+  "exclude": ["node_modules", "dist", "apps/dashboard/.next", "docs/archive", "lib/templates"]
 }
