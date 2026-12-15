@@ -1,7 +1,10 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { GridPattern } from '../components/magicui/grid-pattern.tsx';
+import { Input } from '../components/ui/input.tsx';
+import { Skeleton as SkeletonBlock } from '../components/ui/skeleton.tsx';
 import type { ApprovalRequest, ControlPlaneMetrics, GraphNode, Observation } from '../../../packages/contracts/src/index.ts';
 
 const api = '/api/forja';
@@ -70,16 +73,25 @@ interface Snapshot {
 type TabId = 'visao' | 'rastreio' | 'custo' | 'gates' | 'operacao';
 
 const TABS: readonly { id: TabId; label: string }[] = [
-  { id: 'visao', label: 'Visão' },
+  { id: 'visao', label: 'Visão geral' },
   { id: 'rastreio', label: 'Rastreio' },
-  { id: 'custo', label: 'Custo' },
-  { id: 'gates', label: 'Gates' },
+  { id: 'custo', label: 'Custos' },
+  { id: 'gates', label: 'Diagnóstico' },
   { id: 'operacao', label: 'Operação' },
 ];
+
+const NAV_PATHS: Record<TabId, string> = {
+  visao: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  rastreio: 'M5 4v12a3 3 0 0 0 3 3h4 M5 9h6a5 5 0 0 0 5-5 M14 4h4 M10 17l2 2-2 2',
+  custo: 'M3 3v17h18 M7 16v-4 M12 16V7 M17 16v-6',
+  gates: 'M2 12h5l3-7 4 14 3-7h5',
+  operacao: 'M3 6h18 M3 12h18 M3 18h18 M7 4v4 M16 10v4 M10 16v4',
+};
 
 type Access = { readonly state: 'checking' } | { readonly state: 'open' } | { readonly state: 'locked' } | { readonly state: 'unreachable'; readonly message: string };
 
 export default function DashboardClient() {
+  const queryClient = useQueryClient();
   const [access, setAccess] = useState<Access>({ state: 'checking' });
 
   useEffect(() => {
@@ -89,7 +101,7 @@ export default function DashboardClient() {
   }, []);
 
   if (access.state !== 'open') return <AccessScreen access={access} onChange={setAccess} />;
-  return <Panel onDisconnect={() => { document.cookie = 'forja_dashboard_token=; path=/; max-age=0'; setAccess({ state: 'locked' }); }} />;
+  return <Panel onDisconnect={() => { document.cookie = 'forja_dashboard_token=; path=/; max-age=0'; queryClient.clear(); setAccess({ state: 'locked' }); }} />;
 }
 
 /**
@@ -126,18 +138,11 @@ function AccessScreen({ access, onChange }: Readonly<{ access: Access; onChange:
 
   return <div className="access">
     <div className="access__inner">
-      <div className="brand">
-        <span className="brand__mark" aria-hidden="true">F</span>
-        <span className="brand__text">
-          <span className="brand__title">Forja Control Plane</span>
-          <span className="brand__sub">autonomia supervisionada</span>
-        </span>
-      </div>
-
-      {access.state === 'checking' && <article className="card"><Skeleton lines={3} /></article>}
+      <div className="access__brand"><Brand /><GridPattern /></div>
+      {access.state === 'checking' && <article className="card" aria-busy="true"><h1>Verificando conexão</h1><Skeleton lines={3} /></article>}
 
       {access.state === 'unreachable' && <article className="card">
-        <Head title="Servidor indisponível" hint="o painel não conseguiu falar com a API" />
+        <h1>Servidor indisponível</h1>
         <div className="banner"><span className="dot dot--crit" /><span>{access.message}</span></div>
         <p className="card__hint">Suba a API com <code>npm run dashboard:api</code> e confira <code>FORJA_API_URL</code>. O painel roda em <code>:3001</code> e a API em <code>:3000</code>.</p>
         <div className="inline">
@@ -146,18 +151,20 @@ function AccessScreen({ access, onChange }: Readonly<{ access: Access; onChange:
       </article>}
 
       {access.state === 'locked' && <form className="card" onSubmit={(event) => { event.preventDefault(); void connect(); }}>
-        <Head title="Conectar ao servidor" hint="credencial local do painel" />
-        <p className="card__hint">O proxy só encaminha requisições autenticadas. Informe o <code>FORJA_DASHBOARD_TOKEN</code> com que o painel foi iniciado — ele guarda um cookie de sessão neste navegador.</p>
-        <input
-          className="field"
+        <h1>Conectar ao painel</h1>
+        <p className="card__hint">Use o token configurado em <code>FORJA_DASHBOARD_TOKEN</code> para abrir o workspace.</p>
+        <label htmlFor="dashboard-token">Token do painel</label>
+        <Input
+          id="dashboard-token"
           type="password"
-          aria-label="Token do painel"
-          placeholder="FORJA_DASHBOARD_TOKEN"
+          placeholder="Cole o token"
+          aria-invalid={error !== undefined}
+          aria-describedby={error === undefined ? undefined : 'token-error'}
           autoComplete="off"
           value={token}
-          onChange={(event) => setToken(event.target.value)}
+          onChange={(event) => { setToken(event.target.value); setError(undefined); }}
         />
-        {error !== undefined && <div className="banner" role="alert"><span className="dot dot--crit" /><span>{error}</span></div>}
+        {error !== undefined && <div id="token-error" className="banner" role="alert"><span className="dot dot--crit" /><span>{error}</span></div>}
         <div className="inline">
           <button className="btn btn--primary" type="submit" disabled={busy || token.trim().length === 0}>{busy ? 'Verificando…' : 'Conectar'}</button>
         </div>
@@ -166,19 +173,73 @@ function AccessScreen({ access, onChange }: Readonly<{ access: Access; onChange:
   </div>;
 }
 
+function Brand() {
+  return <div className="brand">
+    <span className="brand__mark" aria-hidden="true">F</span>
+    <span className="brand__text"><strong className="brand__title">Forja</strong><span className="brand__sub">Control Plane</span></span>
+  </div>;
+}
+
+function currentTab(): TabId {
+  return TABS.find(({ id }) => window.location.hash === `#${id}`)?.id ?? 'visao';
+}
+
+function subscribeToTab(change: () => void) {
+  window.addEventListener('hashchange', change);
+  return () => window.removeEventListener('hashchange', change);
+}
+
+function moveNavFocus(event: KeyboardEvent<HTMLElement>) {
+  const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('a'));
+  const index = links.indexOf(event.target as HTMLAnchorElement);
+  if (index < 0) return;
+  let destination: number;
+  switch (event.key) {
+    case 'Home': destination = 0; break;
+    case 'End': destination = links.length - 1; break;
+    case 'ArrowDown': case 'ArrowRight': destination = (index + 1) % links.length; break;
+    case 'ArrowUp': case 'ArrowLeft': destination = (index + links.length - 1) % links.length; break;
+    default: return;
+  }
+  event.preventDefault();
+  links[destination].focus();
+}
+
 function Panel({ onDisconnect }: Readonly<{ onDisconnect: () => void }>) {
-  const [tab, setTab] = useState<TabId>('visao');
-  return <>
-    <Topbar onDisconnect={onDisconnect} />
-    <nav className="tabs" role="tablist" aria-label="Seções do painel">
-      {TABS.map((entry) => <button key={entry.id} role="tab" className="tab" aria-selected={tab === entry.id} onClick={() => setTab(entry.id)}>{entry.label}</button>)}
-    </nav>
-    {tab === 'visao' && <VisaoTab />}
-    {tab === 'rastreio' && <RastreioTab />}
-    {tab === 'custo' && <CustoTab />}
-    {tab === 'gates' && <GatesTab />}
-    {tab === 'operacao' && <OperacaoTab />}
-  </>;
+  const tab = useSyncExternalStore(subscribeToTab, currentTab, () => 'visao' as const);
+  const content = useRef<HTMLDivElement>(null);
+  const previousTab = useRef(tab);
+  useEffect(() => {
+    if (previousTab.current === tab) return;
+    previousTab.current = tab;
+    content.current?.focus({ preventScroll: true });
+    if ((content.current?.getBoundingClientRect().top ?? 0) < 0) {
+      content.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [tab]);
+  return <div className="workspace">
+    <a className="skip-link" href="#conteudo" onClick={(event) => { event.preventDefault(); content.current?.focus(); }}>Ir para o conteúdo</a>
+    <aside className="rail">
+      <Brand />
+      <nav className="tabs" aria-label="Seções do painel" onKeyDown={moveNavFocus}>
+        {TABS.map((entry) => <a key={entry.id} href={`#${entry.id}`} className="tab" aria-current={tab === entry.id ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" className="nav-icon" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={NAV_PATHS[entry.id]} />
+          </svg>{entry.label}
+        </a>)}
+      </nav>
+    </aside>
+    <div className="workspace__body">
+      <Topbar onDisconnect={onDisconnect} />
+      <div id="conteudo" role="region" aria-labelledby="page-title" tabIndex={-1} ref={content} className="workspace__content">
+        {tab === 'visao' && <VisaoTab />}
+        {tab === 'rastreio' && <RastreioTab />}
+        {tab === 'custo' && <CustoTab />}
+        {tab === 'gates' && <GatesTab />}
+        {tab === 'operacao' && <OperacaoTab />}
+      </div>
+    </div>
+  </div>;
 }
 
 /* ── Topo ──────────────────────────────────────────────────────────────── */
@@ -202,17 +263,10 @@ function Topbar({ onDisconnect }: Readonly<{ onDisconnect: () => void }>) {
   }, [queryClient]);
 
   return <header className="topbar">
-    <div className="brand">
-      <span className="brand__mark" aria-hidden="true">F</span>
-      <span className="brand__text">
-        <span className="brand__title">Forja Control Plane</span>
-        <span className="brand__sub">autonomia supervisionada</span>
-      </span>
-    </div>
     <div className="topbar__actions">
       <span className={`pill ${live ? 'pill--live' : ''}`}>
         <span className={`dot ${live ? 'dot--live' : ''}`} />
-        {live ? 'tempo real' : 'sem stream'}
+        {live ? 'Eventos ao vivo' : 'Eventos desconectados'}
       </span>
       <button
         className="btn btn--primary"
@@ -236,87 +290,117 @@ function VisaoTab() {
   const handoffs = sub(data?.handoffs) ?? [];
   const recent = sub(data?.recentRuns) ?? [];
 
-  return <Section title="Visão" hint={data === undefined ? 'retrato único do estado (forja status)' : data.workspace.root}>
+  return <Section title="Visão geral" hint={data?.workspace.root}>
     <Failure error={status.error} />
+    <div className="triage">
+      <article className="card next-action">
+        <GridPattern />
+        <Head title="Próxima ação">
+          {next.data !== undefined && <span className="pill pill--info">{next.data.action}</span>}
+        </Head>
+        {next.isPending && <Skeleton lines={2} />}
+        <Failure error={next.error} />
+        {next.data !== undefined && <>
+          <p className="card__hint">{next.data.reason}</p>
+          <Cmd value={next.data.command} />
+        </>}
+      </article>
+      <ApprovalsSummary />
+    </div>
     <div className="grid grid--metrics">
-      <Metric label="Memória" value={data?.workspace.memoryIndexed === true ? 'indexada' : 'ausente'} hint={`${data?.workspace.source ?? '—'} · ${data?.workspace.exists === true ? 'workspace existe' : 'sem workspace'}`} accent={data?.workspace.memoryIndexed === true} loading={status.isPending} />
-      <Metric label="Sprint" value={sprint === undefined || sprint === null ? '—' : `${sprint.done}/${sprint.items}`} hint={sprint?.title ?? reasonOf(data?.sprint) ?? 'sem sprint'} loading={status.isPending} />
-      <Metric label="Specs" value={specs.length} hint={`${specs.filter((spec) => spec.status === 'done').length} concluídas`} loading={status.isPending} />
-      <Metric label="Corridas" value={runs.length} hint={`${runs.filter((run) => !run.concluded).length} abertas`} loading={status.isPending} />
+      <Metric label="Memória" value={data === undefined ? '—' : data.workspace.memoryIndexed ? 'Indexada' : 'Ausente'} hint={data?.workspace.source} accent={data?.workspace.memoryIndexed === true} loading={status.isPending} />
+      <Metric label="Sprint" value={sprint === undefined || sprint === null ? '—' : `${sprint.done}/${sprint.items}`} hint={sprint?.title ?? reasonOf(data?.sprint) ?? (data === undefined ? undefined : 'Sem sprint')} loading={status.isPending} />
+      <Metric label="Specs" value={data?.specs.available ? specs.length : '—'} hint={data?.specs.available ? `${specs.filter((spec) => spec.status === 'done').length} concluídas` : undefined} loading={status.isPending} />
+      <Metric label="Corridas" value={data?.orchestrate.available ? runs.length : '—'} hint={data?.orchestrate.available ? `${runs.filter((run) => !run.concluded).length} abertas` : undefined} loading={status.isPending} />
     </div>
 
-    <div className="grid grid--split">
-      <div className="grid">
-        <article className="card">
-          <Head title="Próxima ação" hint="forja.next">
-            {next.data !== undefined && <span className="pill pill--info">{next.data.action}</span>}
-          </Head>
-          {next.isPending && <Skeleton lines={2} />}
-          <Failure error={next.error} />
-          {next.data !== undefined && <>
-            <p className="card__hint">{next.data.reason}</p>
-            <Cmd value={next.data.command} />
-          </>}
-        </article>
+    <div className="grid grid--split overview-lists">
+      <article className="card">
+        <Head title="Corridas" hint="orchestrate" />
+        {status.isPending && <Skeleton lines={2} />}
+        {data?.orchestrate?.available === false && <Empty text={data?.orchestrate.reason} />}
+        {data?.orchestrate?.available === true && runs.length === 0 && <Empty text="Nenhuma corrida registrada." detail="Abra uma com forja orchestrate:start <slug>." />}
+        <div className="rows">
+          {runs.map((run) => <Row
+            key={run.slug}
+            title={run.slug}
+            meta={run.goal}
+            dot={run.concluded ? 'ok' : run.openVerdict === null ? 'info' : 'warn'}
+            aside={<span className={`pill ${run.concluded ? 'pill--ok' : 'pill--info'}`}>{run.concluded ? 'concluída' : run.openStage ?? 'aberta'}</span>}
+          />)}
+        </div>
+      </article>
 
-        <article className="card">
-          <Head title="Corridas" hint="orchestrate" />
-          {runs.length === 0 && <Empty text="Nenhuma corrida registrada." detail="Abra uma com forja orchestrate:start <slug>." />}
-          <div className="rows">
-            {runs.map((run) => <Row
-              key={run.slug}
-              title={run.slug}
-              meta={run.goal}
-              dot={run.concluded ? 'ok' : run.openVerdict === null ? 'info' : 'warn'}
-              aside={<span className={`pill ${run.concluded ? 'pill--ok' : 'pill--info'}`}>{run.concluded ? 'concluída' : run.openStage ?? 'aberta'}</span>}
-            />)}
-          </div>
-        </article>
-      </div>
+      <article className="card">
+        <Head title="Handoffs abertos" hint={data?.handoffs.available ? `${handoffs.length} no workspace` : undefined} />
+        {status.isPending && <Skeleton lines={2} />}
+        {data?.handoffs?.available === false && <Empty text={data?.handoffs.reason} />}
+        {data?.handoffs?.available === true && handoffs.length === 0 && <Empty text="Nenhum handoff aberto." />}
+        <div className="rows">
+          {handoffs.slice(0, 6).map((handoff) => <Row
+            key={handoff.id}
+            title={`#${handoff.id} · ${handoff.from} → ${handoff.to}`}
+            meta={handoff.intent}
+            aside={<span className="pill">{handoff.slug === '' ? 'sem slug' : handoff.slug}</span>}
+          />)}
+        </div>
+      </article>
 
-      <div className="grid">
-        <article className="card">
-          <Head title="Handoffs abertos" hint={`${handoffs.length} no workspace`} />
-          {handoffs.length === 0 && <Empty text="Nenhum handoff aberto." />}
-          <div className="rows">
-            {handoffs.slice(0, 6).map((handoff) => <Row
-              key={handoff.id}
-              title={`#${handoff.id} · ${handoff.from} → ${handoff.to}`}
-              meta={handoff.intent}
-              aside={<span className="pill">{handoff.slug === '' ? 'sem slug' : handoff.slug}</span>}
-            />)}
-          </div>
-        </article>
+      <article className="card">
+        <Head title="Execuções recentes" hint="auditoria append-only" />
+        {status.isPending && <Skeleton lines={2} />}
+        {data?.recentRuns?.available === false && <Empty text={data?.recentRuns.reason} />}
+        {data?.recentRuns?.available === true && recent.length === 0 && <Empty text="Nenhuma execução registrada neste workspace." />}
+        <div className="rows">
+          {recent.slice(0, 6).map((run, index) => <Row
+            key={`${run.ts}-${index}`}
+            title={run.cmd}
+            meta={new Date(run.ts).toLocaleString('pt-BR')}
+            dot={run.exitCode === 0 ? 'ok' : 'crit'}
+            aside={<span className={`pill ${run.exitCode === 0 ? 'pill--ok' : 'pill--crit'}`}>exit {run.exitCode}</span>}
+          />)}
+        </div>
+      </article>
 
-        <article className="card">
-          <Head title="Execuções recentes" hint="auditoria append-only" />
-          {recent.length === 0 && <Empty text="Nenhuma execução registrada neste workspace." />}
-          <div className="rows">
-            {recent.slice(0, 6).map((run, index) => <Row
-              key={`${run.ts}-${index}`}
-              title={run.cmd}
-              meta={new Date(run.ts).toLocaleString('pt-BR')}
-              dot={run.exitCode === 0 ? 'ok' : 'crit'}
-              aside={<span className={`pill ${run.exitCode === 0 ? 'pill--ok' : 'pill--crit'}`}>exit {run.exitCode}</span>}
-            />)}
-          </div>
-        </article>
-
-        <article className="card">
-          <Head title="Specs" hint="estado por artefato" />
-          {specs.length === 0 && <Empty text="Nenhuma spec em specs/." />}
-          <div className="rows">
-            {specs.slice(0, 6).map((spec) => <Row
-              key={spec.slug}
-              title={spec.slug}
-              meta={`plan ${spec.plan} · tasks ${spec.tasks}`}
-              aside={<span className={`pill ${pillOfStatus(spec.status)}`}>{spec.status}</span>}
-            />)}
-          </div>
-        </article>
-      </div>
+      <article className="card">
+        <Head title="Specs" hint="Estado dos artefatos"><a className="section-link" href="#rastreio">Ver cobertura</a></Head>
+        {status.isPending && <Skeleton lines={2} />}
+        {data?.specs?.available === false && <Empty text={data?.specs.reason} />}
+        {data?.specs?.available === true && specs.length === 0 && <Empty text="Nenhuma spec em specs/." />}
+        <div className="rows">
+          {specs.slice(0, 6).map((spec) => <Row
+            key={spec.slug}
+            title={spec.slug}
+            meta={`plan ${spec.plan} · tasks ${spec.tasks}`}
+            aside={<span className={`pill ${pillOfStatus(spec.status)}`}>{spec.status}</span>}
+          />)}
+        </div>
+      </article>
     </div>
   </Section>;
+}
+
+function approvalState(request: ApprovalRequest): ApprovalRequest['decision'] {
+  return request.decision ?? (Date.parse(request.expiresAt) <= Date.now() ? 'expired' : undefined);
+}
+
+function ApprovalsSummary() {
+  const approvals = useQuery({
+    queryKey: ['control-plane', 'approvals'],
+    queryFn: async (): Promise<readonly ApprovalRequest[]> => {
+      const response = await fetch(`${api}/approvals`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(await failureOf(response, 'Fila indisponível'));
+      return response.json();
+    },
+  });
+  const pending = approvals.data?.filter((item) => approvalState(item) === undefined);
+  return <article className="card approval-summary">
+    <Head title="Aprovações pendentes" />
+    {approvals.isPending && <Skeleton lines={2} />}
+    <Failure error={approvals.error} />
+    {pending !== undefined && <p>{pending.length === 0 ? 'Nenhuma decisão pendente.' : `${pending.length} ${pending.length === 1 ? 'solicitação aguarda' : 'solicitações aguardam'} sua decisão.`}</p>}
+    <a className="section-link" href="#operacao">Abrir operação</a>
+  </article>;
 }
 
 /* ── Aba: Rastreio ─────────────────────────────────────────────────────── */
@@ -329,18 +413,18 @@ function RastreioTab() {
   const needle = filter.trim().toLowerCase();
   const specs = (trace.data?.specs ?? []).filter((spec) => needle.length === 0 || spec.slug.toLowerCase().includes(needle) || (spec.specId ?? '').toLowerCase().includes(needle));
 
-  return <Section title="Rastreio" hint="critérios de aceite × testes que os citam (SPEC-053)">
+  return <Section title="Rastreio" hint="Cobertura dos critérios de aceite por testes.">
     <Failure error={trace.error} />
-    <div className="grid grid--metrics">
+    {(trace.isPending || trace.data !== undefined) && <div className="grid grid--metrics">
       <Metric label="Cobertura" value={`${Math.round(ratio * 100)}%`} hint={`${totals?.covered ?? 0} de ${totals?.criteria ?? 0} critérios`} accent={ratio >= 0.8} loading={trace.isPending} />
       <Metric label="Specs com AC" value={totals?.specs ?? 0} hint="declaram critérios AC-N" loading={trace.isPending} />
       <Metric label="Arquivos de teste" value={totals?.testFiles ?? 0} hint="lidos na varredura" loading={trace.isPending} />
       <Metric label="Citações ambíguas" value={trace.data?.ambiguous.length ?? 0} hint="AC-N sem spec identificável" loading={trace.isPending} />
-    </div>
+    </div>}
 
     <article className="card">
       <Head title="Por spec" hint={`${specs.length} listadas`}>
-        <input className="field" aria-label="Filtrar por slug ou SPEC-NNN" placeholder="filtrar por slug ou SPEC-NNN…" value={filter} onChange={(event) => setFilter(event.target.value)} />
+        <label className="filter-label">Filtrar specs<Input type="search" placeholder="Slug ou SPEC-NNN" value={filter} onChange={(event) => setFilter(event.target.value)} /></label>
       </Head>
       {trace.isPending && <Skeleton lines={5} />}
       {trace.data !== undefined && specs.length === 0 && <Empty text="Nenhuma spec corresponde ao filtro." />}
@@ -362,6 +446,13 @@ function RastreioTab() {
               <span className="row__aside"><span className={`pill ${pillOfStatus(spec.status)}`}>{spec.status}</span></span>
             </div>
             <Gauge value={spec.criteria.length === 0 ? 0 : covered / spec.criteria.length} tone={clean ? 'ok' : covered === 0 ? 'crit' : 'warn'} />
+            {spec.criteria.length > 0 && <details className="trace-details">
+              <summary>Ver critérios e testes</summary>
+              <dl>{spec.criteria.map((criterion) => <div key={criterion.id}>
+                <dt><strong>{criterion.id}</strong> {criterion.text}</dt>
+                <dd>{criterion.tests.length === 0 ? 'Sem teste associado' : criterion.tests.map((test) => <code key={`${test.file}:${test.line}`}>{test.file}:{test.line}</code>)}</dd>
+              </div>)}</dl>
+            </details>}
           </div>;
         })}
       </div>
@@ -380,14 +471,14 @@ function CustoTab() {
   const hasUsage = models.some(([, entry]) => entry.costUsd > 0 || entry.inputTokens + entry.outputTokens > 0);
   const namedModels = models.filter(([model]) => model !== NO_MODEL).length;
 
-  return <Section title="Custo" hint={cost.data === undefined ? 'custo real acumulado das execuções LLM (SPEC-029)' : `${cost.data.workspace} · ${cost.data.currency}`}>
+  return <Section title="Custos" hint={cost.data === undefined ? 'Uso de modelos no workspace.' : `${cost.data.workspace} · ${cost.data.currency}`}>
     <Failure error={cost.error} />
-    <div className="grid grid--metrics">
+    {(cost.isPending || cost.data !== undefined) && <div className="grid grid--metrics">
       <Metric label="Custo acumulado" value={cost.data === undefined ? '—' : `$${cost.data.totalCostUsd.toFixed(4)}`} hint="tabela de preço local" accent loading={cost.isPending} />
       <Metric label="Observações" value={cost.data?.observationCount ?? 0} hint="registradas no workspace" loading={cost.isPending} />
       <Metric label="Modelos" value={namedModels} hint="com uso identificado" loading={cost.isPending} />
       <Metric label="Sem preço" value={cost.data?.unknownPricingCount ?? 0} hint="observações fora da tabela" loading={cost.isPending} />
-    </div>
+    </div>}
 
     <article className="card">
       <Head title="Por modelo" hint="custo em USD, maior primeiro" />
@@ -397,7 +488,7 @@ function CustoTab() {
         text="Nenhuma observação traz modelo ou tokens."
         detail={`As ${cost.data.observationCount} observações deste workspace são execuções de capacidade, não chamadas LLM — por isso o custo é $0. Rode forja llm:run para registrar uso real.`}
       />}
-      {hasUsage && <div className="bars" role="img" aria-label="Custo por modelo">
+      {peak > 0 && <div className="bars" role="img" aria-label="Custo por modelo">
         {models.map(([model, entry]) => <div className="bars__col" key={model}>
           <div className="bars__fill" style={{ height: `${Math.max(2, (entry.costUsd / peak) * 100)}%` }} />
           <span className="bars__label">{model}</span>
@@ -424,18 +515,18 @@ function GatesTab() {
   const flagged = core.filter((check) => check.status === 'fail' || check.status === 'warn');
   const healthy = core.filter((check) => check.status === 'ok' || check.status === 'skipped');
 
-  return <Section title="Gates" hint="raio-x do núcleo (SPEC-009) e ferramentas de processo (ADR-0018)">
+  return <Section title="Diagnóstico" hint="Saúde do núcleo e das ferramentas de desenvolvimento.">
     <Failure error={doctor.error} />
     {doctor.error !== null && doctor.error !== undefined && <div className="banner">
       <span className="dot dot--crit" />
       <span>Com o núcleo reprovado o comando sai em erro e o detalhe dos checks não chega pela API. Rode <code>forja tools:doctor</code> no terminal para ver as falhas críticas.</span>
     </div>}
-    <div className="grid grid--metrics">
+    {(doctor.isPending || doctor.data !== undefined) && <div className="grid grid--metrics">
       <Metric label="Veredito" value={doctor.data?.verdict ?? '—'} hint="decidido só pelo núcleo" accent={doctor.data?.verdict === 'ok'} loading={doctor.isPending} />
       <Metric label="Ressalvas" value={flagged.length} hint="checks em aviso ou falha" loading={doctor.isPending} />
-      <Metric label="Ferramentas" value={doctor.data === undefined ? '—' : `${doctor.data.toolsAvailable}/${doctor.data.toolsTotal}`} hint="ausentes nunca travam" loading={doctor.isPending} />
+      <Metric label="Ferramentas" value={doctor.data === undefined ? '—' : `${doctor.data.toolsAvailable}/${doctor.data.toolsTotal}`} hint="disponíveis no ambiente" loading={doctor.isPending} />
       <Metric label="Checks" value={core.length} hint="catálogo do núcleo" loading={doctor.isPending} />
-    </div>
+    </div>}
 
     <div className="grid grid--cards">
       <article className="card">
@@ -455,7 +546,7 @@ function GatesTab() {
       </article>
 
       <article className="card">
-        <Head title="Ferramentas" hint="potencializam o harness, nunca travam" />
+        <Head title="Ferramentas" hint="Disponibilidade e instalação" />
         {doctor.isPending && <Skeleton lines={4} />}
         <div className="rows">
           {(doctor.data?.tools ?? []).map((tool) => <Row
@@ -487,7 +578,9 @@ function GatesTab() {
 
 function OperacaoTab() {
   const queryClient = useQueryClient();
-  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const [notice, setNotice] = useState<{ text: string; error: boolean }>();
+  const working = useRef(false);
+  const [acting, setActing] = useState(false);
   const [origin, setOrigin] = useState('');
   // Separado do campo: digitar não dispara consulta a cada tecla, e clicar num nó da lista
   // consulta o impacto dele na hora sem o usuário copiar um hash de 64 caracteres.
@@ -497,53 +590,72 @@ function OperacaoTab() {
   const metrics = snapshot.data?.metrics;
 
   async function act(label: string, path: string, body?: unknown): Promise<void> {
+    if (working.current) return;
+    working.current = true;
+    setActing(true);
+    setNotice(undefined);
     try {
       const response = await fetch(`${api}${path}`, {
         method: 'POST',
         ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
       });
       if (!response.ok) throw new Error(await failureOf(response, `${label} recusada`));
-      await queryClient.invalidateQueries({ queryKey: ['control-plane', 'snapshot'] });
-      setNotice(undefined);
-    } catch (reason: unknown) { setNotice(reason instanceof Error ? reason.message : `Falha em ${label}`); }
+      await queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      setNotice({ text: `O servidor confirmou a operação de ${label}.`, error: false });
+    } catch (reason: unknown) {
+      setNotice({ text: reason instanceof Error ? reason.message : `Falha em ${label}`, error: true });
+    } finally {
+      working.current = false;
+      setActing(false);
+    }
   }
 
   return <Section title="Operação" hint="execuções, aprovações e grafo">
-    {notice !== undefined && <div className="banner" role="alert"><span className="dot dot--crit" /><span>{notice}</span></div>}
+    {notice !== undefined && <div className={notice.error ? 'banner' : 'banner banner--ok'} role={notice.error ? 'alert' : 'status'}>{notice.text}</div>}
     <Failure error={snapshot.error} />
-    <div className="grid grid--metrics">
+    {(snapshot.isPending || snapshot.data !== undefined) && <div className="grid grid--metrics">
       <Metric label="Execuções" value={metrics?.runCount ?? 0} loading={snapshot.isPending} />
       <Metric label="Taxa de sucesso" value={`${((metrics?.successRate ?? 0) * 100).toFixed(1)}%`} accent loading={snapshot.isPending} />
       <Metric label="Tokens de entrada" value={(metrics?.totalInputTokens ?? 0).toLocaleString('pt-BR')} loading={snapshot.isPending} />
       <Metric label="Observações" value={metrics?.observationCount ?? 0} loading={snapshot.isPending} />
-    </div>
+    </div>}
 
     <div className="grid grid--cards">
       <article className="card">
-        <Head title="Aprovações" hint="identidade configurada no servidor" />
+        <Head title="Aprovações" hint="Decisões do workspace" />
+        {snapshot.isPending && <Skeleton lines={2} />}
         {snapshot.data?.approvals.length === 0 && <Empty text="Nenhuma aprovação registrada." />}
         <div className="rows">
-          {(snapshot.data?.approvals ?? []).map((approval) => <Row
-            key={approval.id}
-            title={approval.action}
-            meta={approval.impact}
-            dot={approval.decision === 'approved' ? 'ok' : approval.decision === 'rejected' ? 'crit' : 'warn'}
-            aside={approval.decision === undefined
-              ? <>
-                <button className="btn btn--sm btn--primary" onClick={() => void act('aprovação', `/approvals/${encodeURIComponent(approval.id)}/decide`, { decision: 'approved' })}>Aprovar</button>
-                <button className="btn btn--sm btn--danger" onClick={() => void act('rejeição', `/approvals/${encodeURIComponent(approval.id)}/decide`, { decision: 'rejected' })}>Rejeitar</button>
-              </>
-              : <span className={`pill ${approval.decision === 'approved' ? 'pill--ok' : 'pill--crit'}`}>{approval.decision}</span>}
-          />)}
+          {(snapshot.data?.approvals ?? []).map((approval) => {
+            const decision = approvalState(approval);
+            return <Row
+              key={approval.id}
+              title={approval.action}
+              meta={approval.impact}
+              detail={<details className="approval-detail"><summary>Detalhes do pedido</summary>
+                <p>{approval.justification}</p>
+                <p>Validade até {new Date(approval.expiresAt).toLocaleString('pt-BR')}.</p>
+                {approval.expectedDiff && <pre className="dump"><code>{approval.expectedDiff}</code></pre>}
+              </details>}
+              dot={decision === 'approved' ? 'ok' : decision === 'rejected' ? 'crit' : 'warn'}
+              aside={decision === undefined
+                ? <>
+                  <button className="btn btn--sm btn--primary" disabled={acting} onClick={() => void act('aprovação', `/approvals/${encodeURIComponent(approval.id)}/decide`, { decision: 'approved' })}>Aprovar</button>
+                  <button className="btn btn--sm btn--danger" disabled={acting} onClick={() => void act('rejeição', `/approvals/${encodeURIComponent(approval.id)}/decide`, { decision: 'rejected' })}>Rejeitar</button>
+                </>
+                : <span className={`pill ${decision === 'approved' ? 'pill--ok' : 'pill--crit'}`}>{{ approved: 'Aprovada', rejected: 'Rejeitada', expired: 'Vencida' }[decision]}</span>}
+            />;
+          })}
         </div>
       </article>
 
       <article className="card">
-        <Head title="GraphLoop" hint={`${snapshot.data?.graphNodes.length ?? 0} nós indexados`} />
-        <div className="inline">
-          <input className="field" aria-label="ID do nó de impacto" placeholder="ID do nó para impacto" value={origin} onChange={(event) => setOrigin(event.target.value)} />
-          <button className="btn" disabled={origin.trim().length === 0} onClick={() => setTarget(origin.trim())}>Impacto</button>
-        </div>
+        <Head title="GraphLoop" hint={`${snapshot.data?.graphNodes.length ?? '—'} nós indexados`} />
+        <label htmlFor="graph-node">ID do nó de impacto</label>
+        <form className="inline" onSubmit={(event) => { event.preventDefault(); if (origin.trim()) setTarget(origin.trim()); }}>
+          <Input id="graph-node" placeholder="Cole o ID do nó" value={origin} onChange={(event) => setOrigin(event.target.value)} />
+          <button className="btn" type="submit" disabled={origin.trim().length === 0}>Impacto</button>
+        </form>
         {snapshot.data?.graphNodes.length === 0 && <Empty text="Nenhum nó indexado." detail="Rode forja graph:sync para indexar o workspace." />}
         <div className="rows">
           {(snapshot.data?.graphNodes ?? []).slice(0, 8).map((node) => <Row
@@ -578,8 +690,8 @@ function OperacaoTab() {
           aside={<>
             <span className={`pill ${pillOf(observation.outcome)}`}>{observation.outcome}</span>
             {observation.runId !== undefined && <>
-              <button className="btn btn--sm btn--ghost" onClick={() => void act('pausa', `/executions/${observation.runId}/pause`)}>Pausar</button>
-              <button className="btn btn--sm btn--danger" onClick={() => void act('cancelamento', `/executions/${observation.runId}/cancel`)}>Cancelar</button>
+              <button className="btn btn--sm btn--ghost" disabled={acting} onClick={() => void act('pausa', `/executions/${observation.runId}/pause`)}>Pausar</button>
+              <button className="btn btn--sm btn--danger" disabled={acting} onClick={() => void act('cancelamento', `/executions/${observation.runId}/cancel`)}>Cancelar</button>
             </>}
           </>}
         />)}
@@ -593,7 +705,7 @@ function OperacaoTab() {
 function Section({ title, hint, children }: Readonly<{ title: string; hint?: string; children: ReactNode }>) {
   return <section className="section" aria-label={title}>
     <div className="section__head">
-      <div className="section__title"><h2>{title}</h2>{hint !== undefined && <span className="card__hint">{hint}</span>}</div>
+      <div className="section__title"><h1 id="page-title">{title}</h1>{hint !== undefined && <span className="card__hint">{hint}</span>}</div>
     </div>
     {children}
   </section>;
@@ -602,7 +714,7 @@ function Section({ title, hint, children }: Readonly<{ title: string; hint?: str
 function Head({ title, hint, children }: Readonly<{ title: string; hint?: string; children?: ReactNode }>) {
   return <div className="card__head">
     <div className="card__head-text">
-      <h3 className="card__title">{title}</h3>
+      <h2 className="card__title">{title}</h2>
       {hint !== undefined && <span className="card__hint">{hint}</span>}
     </div>
     {children !== undefined && <div className="topbar__actions">{children}</div>}
@@ -612,20 +724,21 @@ function Head({ title, hint, children }: Readonly<{ title: string; hint?: string
 function Metric({ label, value, hint, accent, loading }: Readonly<{ label: string; value: string | number; hint?: string; accent?: boolean; loading?: boolean }>) {
   return <article className={`card metric${accent === true ? ' metric--accent' : ''}`}>
     <span className="metric__label">{label}</span>
-    {loading === true ? <span className="skeleton skeleton--value" /> : <strong className="metric__value">{value}</strong>}
+    {loading === true ? <SkeletonBlock className="skeleton--value" /> : <strong className="metric__value">{value}</strong>}
     {hint !== undefined && <span className="metric__hint">{hint}</span>}
   </article>;
 }
 
 type Tone = 'ok' | 'warn' | 'crit' | 'info';
 
-function Row({ title, meta, dot, aside }: Readonly<{ title: string; meta?: string; dot?: Tone; aside?: ReactNode }>) {
+function Row({ title, meta, detail, dot, aside }: Readonly<{ title: string; meta?: string; detail?: ReactNode; dot?: Tone; aside?: ReactNode }>) {
   return <div className="row">
     {dot !== undefined && <span className={`dot dot--${dot}`} />}
-    <span className="row__main">
+    <div className="row__main">
       <span className="row__title">{title}</span>
       {meta !== undefined && meta.length > 0 && <span className="row__meta">{meta}</span>}
-    </span>
+      {detail}
+    </div>
     {aside !== undefined && <span className="row__aside">{aside}</span>}
   </div>;
 }
@@ -674,7 +787,7 @@ function Empty({ text, detail }: Readonly<{ text: string; detail?: string }>) {
 }
 
 function Skeleton({ lines }: Readonly<{ lines: number }>) {
-  return <div className="grid">{Array.from({ length: lines }, (_, index) => <span className="skeleton skeleton--row" key={index} />)}</div>;
+  return <div className="grid">{Array.from({ length: lines }, (_, index) => <SkeletonBlock className="skeleton--row" key={index} />)}</div>;
 }
 
 function Failure({ error }: Readonly<{ error: unknown }>) {

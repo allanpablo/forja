@@ -35,9 +35,9 @@ function createNestTemplates(projectName: any) {
     "memory:watch": "node ../scripts/memory-watcher.mjs"
   },
   "dependencies": {
-    "@nestjs/common": "^12.1.2",
-    "@nestjs/core": "^12.1.2",
-    "@nestjs/platform-express": "^12.1.2",
+    "@nestjs/common": "^12.3.0",
+    "@nestjs/core": "^12.3.0",
+    "@nestjs/platform-express": "^12.3.0",
     "better-sqlite3": "^13.0.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
@@ -45,7 +45,7 @@ function createNestTemplates(projectName: any) {
   "devDependencies": {
     "@nestjs/cli": "^12.0.8",
     "@nestjs/schematics": "^12.0.6",
-    "@nestjs/testing": "^12.1.2",
+    "@nestjs/testing": "^12.3.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.4",

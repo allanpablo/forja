@@ -92,6 +92,10 @@ E cada comando acima ficou gravado em `.context/forja-runs.jsonl` — quando a g
 - **3 capacidades integradas** (ADR-0016): **codegraph** (análise de código via MCP), **harness** (desenho de times de agentes), **ai-engineering** (base de conhecimento).
 - **Engineering Control Plane** (v3.0, ADR-0078) — o Engineering Graph vira ADRs/SPECs em nós de primeira classe consultáveis; a Architecture Constitution checa o código real contra decisões já registradas; o Change Risk Engine pontua uma mudança 0-100 com fatores nomeados e evidenciados; `forja simulate` testa um ref num worktree isolado e nunca promove sozinho. Uma façade só, `forja engineer "<objetivo>"`, compõe tudo isso — contexto, ADRs relevantes, checagem de arquitetura, risco, agentes recomendados, incidentes parecidos — antes de você começar. Todo score é informação pra um humano/regra de política consultar, nunca uma decisão autônoma por si só.
 
+## Novidades da 5.4.0
+
+No clone do repositório, rode `npm ci` e depois `npm run dashboard:local` para iniciar a API e o painel de leitura juntos. Abra `http://127.0.0.1:3001` e entre com o token exibido no terminal. Use `FORJA_PROJECT_ROOT` para escolher o projeto que quer consultar. Na aba de rastreabilidade, busque uma spec pelo slug ou pelo ID.
+
 ## Novidades da 5.3.0
 
 - **Painel de supervisão somente leitura:** visão, rastreabilidade de critérios, custos observados,

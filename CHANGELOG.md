@@ -13,6 +13,21 @@ GitHub reusa esse bloco. O README também é reconciliado na mesma entrega — v
 
 ---
 
+## [5.4.0] — 2026-12-15 — Painel local e busca de specs
+
+### O que melhorou
+
+- No clone do Forja, `npm run dashboard:local` inicia a API e o painel com um único comando. O terminal mostra o endereço e gera um token de acesso quando você não fornece um.
+- A aba de rastreabilidade permite localizar uma spec pelo slug ou pelo identificador, como `SPEC-056`.
+- Os guias em português e inglês acompanham a criação do primeiro projeto, da instalação à verificação das instruções de IA.
+
+### Alterado
+
+- O gerador NestJS e os templates `clean-arch` e `saas-starter` passaram a usar NestJS 12.3.
+- A validação de JSON Schema e dos manifests de checks usa a versão de `fast-uri` declarada pela CLI.
+
+---
+
 ## [5.3.1] — 2026-11-16 — Windows funcional
 
 ### O que melhorou

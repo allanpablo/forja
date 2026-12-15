@@ -1,6 +1,6 @@
 {
   "name": "forjajs",
-  "version": "5.3.1",
+  "version": "5.4.0",
   "description": "ForjaJS é uma plataforma local-first para memória, contexto, governança e execução supervisionada de agentes de desenvolvimento",
   "type": "module",
   "main": "index.js",
@@ -84,6 +84,7 @@
     "code:impact": "node bin/forja.ts code:impact",
     "tools:doctor": "node bin/forja.ts tools:doctor",
     "release:check": "node bin/forja.ts release:check",
+    "dashboard:local": "npm run build && node dist/scripts/dashboard-local.js",
     "dashboard:api": "npm run build && node dist/apps/server/src/main.js",
     "dashboard:dev": "npm --prefix apps/dashboard run dev -- -p 3001",
     "dashboard:build": "npm --prefix apps/dashboard run build",
@@ -129,36 +130,39 @@
   "license": "MIT",
   "dependencies": {
     "ajv": "^8.20.0",
-    "better-sqlite3": "^13.0.3"
+    "better-sqlite3": "^13.0.3",
+    "fast-uri": "^3.1.9"
   },
   "allowScripts": {
-    "better-sqlite3@12.11.1": true
+    "@scarf/scarf": false
   },
   "overrides": {
     "next": {
-      "postcss": "^8.5.25",
-      "sharp": "^0.35.3"
+      "postcss": "^8.5.25"
     },
     "@nestjs/swagger": {
       "typescript": "$typescript"
     }
   },
   "devDependencies": {
-    "@nestjs/common": "^12.1.2",
-    "@nestjs/core": "^12.1.2",
-    "@nestjs/platform-express": "^12.1.2",
+    "@nestjs/common": "^12.3.0",
+    "@nestjs/core": "^12.3.0",
+    "@nestjs/platform-express": "^12.3.0",
     "@nestjs/swagger": "^12.0.2",
     "@tanstack/react-query": "^5.104.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "next": "^16.4.0",
+    "next": "^16.4.6",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "scarfSettings": {
+    "enabled": false
   }
 }

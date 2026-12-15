@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
+    "dev": "node ./next.mjs dev",
+    "build": "node ./next.mjs build",
+    "start": "node ./next.mjs start"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.1",
-    "next": "^16.4.0",
+    "next": "^16.4.6",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

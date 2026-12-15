@@ -2,8 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { Ajv, type ValidateFunction } from 'ajv';
+import fastUri from 'fast-uri';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { runLlm } from '../../packages/llm/src/index.ts';
+
+// Use the resolver supplied by the CLI even when a consumer's lockfile keeps an older copy under Ajv.
+const schemaOptions = { strict: true, uriResolver: fastUri };
 
 export interface ValidationCommand {
   readonly name: string;
@@ -70,7 +74,7 @@ export function prepareValidation(schemaFile?: string, manifestFile?: string): P
     if (typeof schema !== 'boolean' && !object(schema)) throw new Error('JSON Schema inválido.');
     if (object(schema) && schema.$async) throw new Error('Schemas assíncronos não são suportados.');
     const validator = object(schema) && schema.$schema === 'https://json-schema.org/draft/2020-12/schema'
-      ? new Ajv2020({ strict: true, allErrors: true }) : new Ajv({ strict: true, allErrors: true });
+      ? new Ajv2020({ ...schemaOptions, allErrors: true }) : new Ajv({ ...schemaOptions, allErrors: true });
     validateSchema = validator.compile(schema);
     if ('$async' in validateSchema && validateSchema.$async === true) throw new Error('Schemas assíncronos não são suportados.');
   }
@@ -81,7 +85,7 @@ export function prepareValidation(schemaFile?: string, manifestFile?: string): P
     manifestPath = path.resolve(manifestFile);
     const text = fs.readFileSync(manifestPath, 'utf8');
     const value: unknown = JSON.parse(text);
-    const validator = new Ajv({ strict: true }).compile(manifestSchema);
+    const validator = new Ajv(schemaOptions).compile(manifestSchema);
     if (!validator(value)) throw new Error('Manifest de validação inválido: esperado version 1 e checks com name, command, args e timeoutMs opcionais.');
     const manifest = value as { checks: { name: string; command: string; args?: string[]; timeoutMs?: number }[] };
     commands = manifest.checks.map((check) => ({ ...check, args: check.args ?? [], timeoutMs: check.timeoutMs ?? 120000 }));
