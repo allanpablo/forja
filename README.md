@@ -137,9 +137,9 @@ process followed?", the answer is a file, not a promise.
   recommended agents, similar past incidents — before you start. Every score is information for a
   human/policy rule to consult, never an autonomous decision on its own.
 
-## What's new in 5.4.0
+## What's new in 5.4.1
 
-From a repository checkout, run `npm ci` and then `npm run dashboard:local` to start the API and the read-only dashboard together. Open `http://127.0.0.1:3001` and sign in with the token printed in the terminal. Set `FORJA_PROJECT_ROOT` to the project you want to inspect. In the traceability view, search for a spec by slug or ID.
+`forja tools:doctor` now gives the correct CodeGraph installation command, including CLI integration. The local dashboard's `.next` cache no longer breaks release checks or enters the published package.
 
 ## What's new in 5.3.0
 

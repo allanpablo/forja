@@ -13,6 +13,18 @@ GitHub reusa esse bloco. O README também é reconciliado na mesma entrega — v
 
 ---
 
+## [5.4.1] — 2026-12-16 — Ferramentas e jornada de instalação
+
+### O que melhorou
+
+- `forja tools:doctor` agora mostra o comando certo para instalar o CodeGraph e integrar seus comandos ao CLI.
+- A validação da jornada e o pacote distribuído ignoram o cache `.next` criado pelo painel local.
+
+### Corrigido
+
+- O guia de capacidades externas instala CodeGraph pelo pacote npm oficial `@colbymchenry/codegraph`.
+- A verificação de jornada não falha quando o Next.js cria arquivos locais durante o desenvolvimento.
+
 ## [5.4.0] — 2026-12-15 — Painel local e busca de specs
 
 ### O que melhorou
