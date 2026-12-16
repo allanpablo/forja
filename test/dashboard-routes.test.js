@@ -3,35 +3,48 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDashboardRouteAllowed } from '../apps/dashboard/app/api/forja/guard.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const controller = fs.readFileSync(path.join(root, 'apps/server/src/forja-nest.module.ts'), 'utf8');
-const proxy = fs.readFileSync(path.join(root, 'apps/dashboard/app/api/forja/[...path]/route.ts'), 'utf8');
 
 /** Rotas que o controller Nest realmente mapeia, normalizadas para `/api/...`. */
 function mappedRoutes() {
   return [...controller.matchAll(/@(?:Get|Post|Sse)\('([^']+)'\)/g)].map((match) => `/${match[1]}`);
 }
 
-function allowedPrefixes() {
-  const literal = /const allowedPrefixes = \[([^\]]+)\]/.exec(proxy);
-  assert.ok(literal, 'allowedPrefixes não encontrado no proxy do dashboard');
-  return [...literal[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
-}
-
-// O painel já encaminhou `/events/stream` enquanto o controller só mapeava `/api/events`, e
-// `/control-plane/metrics`, `/observability/observations` e `/api/approvals` existiam no dispatch do
-// adapter mas não tinham decorator — a aba Operação inteira dava 404. O proxy e o controller são
-// arquivos separados que precisam concordar; este teste é a concordância.
-test('dashboard: todo prefixo liberado pelo proxy existe como rota mapeada no controller Nest', () => {
+// O proxy libera apenas os endpoints utilizados pelo dashboard. Os exemplos reais precisam existir
+// no controller Nest, e rotas parecidas ou métodos que a UI não usa devem permanecer bloqueados.
+test('dashboard: a allowlist explícita do proxy coincide com as rotas do controller Nest', () => {
   const routes = mappedRoutes();
   assert.ok(routes.length > 20, `esperava o catálogo de rotas do controller, obtive ${routes.length}`);
-  for (const prefix of allowedPrefixes()) {
-    const backend = `/api${prefix}`;
-    const boundary = backend.endsWith('/') ? backend : `${backend}/`;
-    const covered = routes.some((route) => route === backend || route.startsWith(boundary));
-    assert.ok(covered, `proxy libera ${prefix} mas o controller não mapeia ${backend} (rotas: ${routes.join(', ')})`);
+  /** @type {Array<['GET' | 'POST', string, string]>} */
+  const allowed = [
+    ['GET', '/control-plane/metrics', '/api/control-plane/metrics'],
+    ['GET', '/observability/observations', '/api/observability/observations'],
+    ['GET', '/events', '/api/events'],
+    ['GET', '/graph/query', '/api/graph/query'],
+    ['GET', '/graph/impact', '/api/graph/impact'],
+    ['GET', '/approvals', '/api/approvals'],
+    ['GET', '/capabilities', '/api/capabilities'],
+    ['POST', '/approvals/approval-1/decide', '/api/approvals/:id/decide'],
+    ['POST', '/executions/run-1/pause', '/api/executions/:id/pause'],
+    ['POST', '/executions/run-1/cancel', '/api/executions/:id/cancel'],
+    ['POST', '/capabilities/capability-1/execute', '/api/capabilities/:id/execute'],
+  ];
+  for (const [method, pathname, backend] of allowed) {
+    assert.equal(isDashboardRouteAllowed(method, pathname), true, `${method} ${pathname} precisa estar liberada`);
+    assert.ok(routes.includes(backend), `proxy libera ${pathname} mas o controller não mapeia ${backend}`);
   }
+  /** @type {Array<['GET' | 'POST', string]>} */
+  const denied = [
+    ['GET', '/executions/run-1'],
+    ['POST', '/executions/run-1/execute'],
+    ['POST', '/tasks'],
+    ['GET', '/control-plane/metrics-extra'],
+    ['POST', '/executions/%2e%2e/executions'],
+  ];
+  for (const [method, pathname] of denied) assert.equal(isDashboardRouteAllowed(method, pathname), false, `${method} ${pathname} deve permanecer bloqueada`);
 });
 
 test('dashboard: as rotas de leitura que a aba Operação consome estão mapeadas', () => {
