@@ -194,7 +194,7 @@ function AccessScreen({ access, onChange }: Readonly<{ access: Access; onChange:
 
 function Brand() {
   return <div className="brand">
-    <span className="brand__mark" aria-hidden="true">F</span>
+    <img className="brand__mark" src="/brand/forja-mark.svg" alt="" aria-hidden="true" width={36} height={36} />
     <span className="brand__text"><strong className="brand__title">Forja</strong><span className="brand__sub">Control Plane</span></span>
   </div>;
 }

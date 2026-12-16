@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Forja: engenharia com contexto</title>
+  <desc id="desc">Arte de divulgação da Forja com uma sequência real de comandos CLI para specs, handoffs e impacto de código.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#26322f" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#101615"/>
+  <rect x="0" y="0" width="1200" height="630" fill="url(#grid)" opacity=".38"/>
+  <path d="M0 495H1200" stroke="#2d3b37"/>
+  <g transform="translate(72 62)">
+    <rect width="42" height="42" rx="9" fill="#17211f"/>
+    <path d="M10 8h24l-5 6h-13v4h15l-5 6h-10v10h-6V8Z" fill="#65d6b3"/>
+    <text x="56" y="29" fill="#eaf3ef" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="27" font-weight="680" letter-spacing="-1">forja</text>
+  </g>
+  <g font-family="Inter,ui-sans-serif,system-ui,sans-serif">
+    <text x="72" y="196" fill="#f1f4f2" font-size="58" font-weight="650" letter-spacing="-2.6">A IA escreve código.</text>
+    <text x="72" y="263" fill="#65d6b3" font-size="58" font-weight="650" letter-spacing="-2.6">A Forja dá contexto,</text>
+    <text x="72" y="330" fill="#65d6b3" font-size="58" font-weight="650" letter-spacing="-2.6">processo e memória.</text>
+    <text x="74" y="384" fill="#bdcbc6" font-size="21">Specs, decisões, memória e evidências que continuam</text>
+    <text x="74" y="414" fill="#bdcbc6" font-size="21">entre sessões e ferramentas de codificação.</text>
+  </g>
+  <g transform="translate(710 135)">
+    <rect width="418" height="322" rx="12" fill="#151d1b" stroke="#41514c"/>
+    <path d="M0 44H418" stroke="#33413d"/>
+    <circle cx="22" cy="22" r="5" fill="#65d6b3"/>
+    <circle cx="41" cy="22" r="5" fill="#64736e"/>
+    <circle cx="60" cy="22" r="5" fill="#64736e"/>
+    <text x="22" y="78" fill="#95a59f" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14">$ forja spec:new pagamentos-pix</text>
+    <text x="22" y="105" fill="#65d6b3" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14">✓ Spec criada · SPEC-001</text>
+    <text x="22" y="151" fill="#95a59f" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14">$ forja gsd:handoff plan pagamentos-pix</text>
+    <text x="22" y="178" fill="#65d6b3" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14">✓ Handoff registrado · 7 campos</text>
+    <text x="22" y="224" fill="#95a59f" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14">$ forja code:impact processPayment</text>
+    <text x="22" y="251" fill="#65d6b3" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14">✓ Impacto mapeado antes de editar</text>
+    <path d="M22 278H396" stroke="#33413d"/>
+    <text x="22" y="302" fill="#d9e3df" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14">npm install -g forjajs</text>
+  </g>
+  <text x="72" y="555" fill="#bdcbc6" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="16">Local-first</text>
+  <circle cx="164" cy="550" r="3" fill="#65d6b3"/>
+  <text x="180" y="555" fill="#bdcbc6" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="16">Multi-IA</text>
+  <circle cx="261" cy="550" r="3" fill="#65d6b3"/>
+  <text x="277" y="555" fill="#bdcbc6" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="16">Open source · MIT</text>
+  <text x="1128" y="555" text-anchor="end" fill="#65d6b3" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="16" font-weight="600">forjajs · npm</text>
+</svg>

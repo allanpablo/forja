@@ -115,7 +115,7 @@ a:hover { color: var(--accent-strong); text-decoration: underline; }
 .rail { position: sticky; top: 0; height: 100vh; background: var(--bg-1); border-right: 1px solid var(--line); padding: 20px 12px; }
 .brand { display: flex; align-items: center; gap: var(--sp-3); }
 .rail .brand { padding: 0 10px 34px; }
-.brand__mark { display: grid; place-items: center; flex: none; width: 36px; height: 36px; background: var(--accent); color: var(--on-accent); border-radius: 6px; font: 800 26px/1 var(--font); }
+.brand__mark { display: block; flex: none; width: 36px; height: 36px; }
 .brand__text { display: grid; }
 .brand__title { font-size: 20px; letter-spacing: -.035em; line-height: 1.15; }
 .brand__sub { font-size: var(--fs-1); color: var(--text-3); }

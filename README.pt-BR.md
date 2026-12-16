@@ -1,4 +1,4 @@
-<h1 align="center">🔨 Forja</h1>
+<h1 align="center"><img src="apps/dashboard/public/brand/forja-lockup.svg" alt="Forja" width="248" height="56"></h1>
 
 <p align="center">
   <strong>Transforme IA de codificação em uma equipe de engenharia com processo e memória:<br>todo projeto nasce com spec, toda decisão vira ADR, e nada se perde entre sessões.</strong>
