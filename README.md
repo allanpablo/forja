@@ -1,4 +1,4 @@
-<h1 align="center"><img src="apps/dashboard/public/brand/forja-lockup.svg" alt="Forja" width="248" height="56"></h1>
+<h1 align="center"><img src="https://raw.githubusercontent.com/allanpablo/forja/main/apps/dashboard/public/brand/forja-lockup.svg" alt="Forja" width="248" height="56"></h1>
 
 <p align="center">
   <strong>Turn coding AI into an engineering team with process and memory:<br>every project starts from a spec, every decision becomes an ADR, and nothing is lost between sessions.</strong>
