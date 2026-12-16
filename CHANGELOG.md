@@ -19,11 +19,14 @@ GitHub reusa esse bloco. O README também é reconciliado na mesma entrega — v
 
 - `forja tools:doctor` agora mostra o comando certo para instalar o CodeGraph e integrar seus comandos ao CLI.
 - A validação da jornada e o pacote distribuído ignoram o cache `.next` criado pelo painel local.
+- A entrada do painel local apresenta rastreabilidade, custos e operação supervisionada antes do login, com layout adaptado a telas menores.
+- O proxy do painel restringe as rotas por método, bloqueia caminhos ambíguos e rejeita mutações vindas de outra origem.
 
 ### Corrigido
 
 - O guia de capacidades externas instala CodeGraph pelo pacote npm oficial `@colbymchenry/codegraph`.
 - A verificação de jornada não falha quando o Next.js cria arquivos locais durante o desenvolvimento.
+- A allowlist anterior podia ser contornada com segmentos codificados e encaminhar uma operação de criação de execução ao servidor.
 
 ## [5.4.0] — 2026-12-15 — Painel local e busca de specs
 

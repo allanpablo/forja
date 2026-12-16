@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildApprovalDecisionBody } from '../apps/dashboard/app/api/forja/approval.ts';
-import { isCallerAuthorized, matchesAllowedPrefix } from '../apps/dashboard/app/api/forja/guard.ts';
+import { buildProxyPath, isCallerAuthorized, isDashboardRouteAllowed, isSameOriginPost } from '../apps/dashboard/app/api/forja/guard.ts';
 
 test('dashboard proxy injects server-side approver identity', () => {
   const result = buildApprovalDecisionBody({ decision: 'approved', approverId: 'attacker' }, 'configured-user', '2026-08-01T00:00:00.000Z');
@@ -13,16 +13,28 @@ test('dashboard proxy rejects invalid approval configuration', () => {
   assert.throws(() => buildApprovalDecisionBody({ decision: 'maybe' }, 'configured-user', '2026-08-01T00:00:00.000Z'), /approved or rejected/);
 });
 
-test('matchesAllowedPrefix rejeita sufixo que apenas compartilha a string do prefixo', () => {
-  assert.equal(matchesAllowedPrefix('/control-plane/metrics-extra', '/control-plane/metrics'), false, 'startsWith ingênuo aceitaria isso');
-  assert.equal(matchesAllowedPrefix('/approvalsxyz', '/approvals'), false);
+test('proxy codifica segmentos e rejeita caminhos dot ou separadores embutidos', () => {
+  assert.equal(buildProxyPath(['executions', '%2e%2e', 'executions']), '/executions/%252e%252e/executions');
+  assert.equal(buildProxyPath(['executions', '..', 'executions']), null);
+  assert.equal(buildProxyPath(['executions', 'run/1', 'cancel']), null);
+  assert.equal(buildProxyPath(['executions', 'run\\1', 'cancel']), null);
 });
 
-test('matchesAllowedPrefix aceita o prefixo exato e caminhos aninhados', () => {
-  assert.equal(matchesAllowedPrefix('/control-plane/metrics', '/control-plane/metrics'), true);
-  assert.equal(matchesAllowedPrefix('/control-plane/metrics/sub', '/control-plane/metrics'), true);
-  assert.equal(matchesAllowedPrefix('/executions/run-1', '/executions/'), true);
-  assert.equal(matchesAllowedPrefix('/executions', '/executions/'), false, 'mantém o comportamento original: prefixo com barra exige algo depois');
+test('proxy permite apenas os métodos e caminhos do painel', () => {
+  assert.equal(isDashboardRouteAllowed('GET', '/control-plane/metrics'), true);
+  assert.equal(isDashboardRouteAllowed('GET', '/approvals'), true);
+  assert.equal(isDashboardRouteAllowed('POST', '/approvals/approval-1/decide'), true);
+  assert.equal(isDashboardRouteAllowed('POST', '/executions/run-1/cancel'), true);
+  assert.equal(isDashboardRouteAllowed('POST', '/executions/run-1/execute'), false);
+  assert.equal(isDashboardRouteAllowed('POST', '/executions/%2e%2e/executions'), false);
+  assert.equal(isDashboardRouteAllowed('POST', '/tasks'), false);
+  assert.equal(isDashboardRouteAllowed('GET', '/control-plane/metrics-extra'), false);
+});
+
+test('proxy exige a origem do dashboard em POSTs de navegador', () => {
+  assert.equal(isSameOriginPost(new Request('http://localhost/api/forja/approvals/a/decide', { method: 'POST', headers: { origin: 'http://localhost' } })), true);
+  assert.equal(isSameOriginPost(new Request('http://localhost/api/forja/approvals/a/decide', { method: 'POST', headers: { origin: 'http://attacker.local' } })), false);
+  assert.equal(isSameOriginPost(new Request('http://localhost/api/forja/approvals/a/decide', { method: 'POST' })), true, 'clientes não-browser autenticados podem omitir Origin');
 });
 
 test('isCallerAuthorized fecha por padrão quando FORJA_DASHBOARD_TOKEN não está configurado', () => {

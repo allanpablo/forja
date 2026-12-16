@@ -128,7 +128,7 @@ function AccessScreen({ access, onChange }: Readonly<{ access: Access; onChange:
   async function connect(): Promise<void> {
     setBusy(true);
     setError(undefined);
-    document.cookie = `forja_dashboard_token=${encodeURIComponent(token.trim())}; path=/; max-age=86400; samesite=lax`;
+    document.cookie = `forja_dashboard_token=${encodeURIComponent(token.trim())}; path=/; max-age=86400; samesite=strict`;
     const next = await probeAccess();
     setBusy(false);
     if (next.state === 'open') { onChange(next); return; }
@@ -138,37 +138,56 @@ function AccessScreen({ access, onChange }: Readonly<{ access: Access; onChange:
 
   return <div className="access">
     <div className="access__inner">
-      <div className="access__brand"><Brand /><GridPattern /></div>
-      {access.state === 'checking' && <article className="card" aria-busy="true"><h1>Verificando conexão</h1><Skeleton lines={3} /></article>}
-
-      {access.state === 'unreachable' && <article className="card">
-        <h1>Servidor indisponível</h1>
-        <div className="banner"><span className="dot dot--crit" /><span>{access.message}</span></div>
-        <p className="card__hint">Suba a API com <code>npm run dashboard:api</code> e confira <code>FORJA_API_URL</code>. O painel roda em <code>:3001</code> e a API em <code>:3000</code>.</p>
-        <div className="inline">
-          <button className="btn btn--primary" disabled={busy} onClick={() => { setBusy(true); void probeAccess().then((next) => { setBusy(false); onChange(next); }); }}>{busy ? 'Tentando…' : 'Tentar de novo'}</button>
+      <header className="access__brand">
+        <Brand />
+        <span className="access__local-label"><span className="dot dot--live" aria-hidden="true" /> Ambiente local</span>
+      </header>
+      <main className="access__story" aria-labelledby="access-heading">
+        <GridPattern />
+        <div className="access__copy">
+          <h1 id="access-heading">Engenharia com contexto, evidências e próximos passos claros.</h1>
+          <p>Acompanhe specs e testes, custos de LLM e operações supervisionadas no mesmo painel local.</p>
+          <ul className="access__features">
+            <li><strong>Rastreio</strong><span>Critérios de aceite associados a arquivos de teste.</span></li>
+            <li><strong>Custos</strong><span>Tokens, modelos e preços observados no workspace.</span></li>
+            <li><strong>Operação</strong><span>Aprovações e estado das execuções num só painel.</span></li>
+          </ul>
+          <p className="access__local-note">Seus dados permanecem no workspace local.</p>
+          <div className="access__command"><span>Inicie pelo terminal</span><code>npm run dashboard:local</code></div>
         </div>
-      </article>}
+      </main>
+      <section className="access__entry" aria-label="Acesso ao painel">
+        {access.state === 'checking' && <div className="access__state" aria-busy="true"><h2>Verificando conexão</h2><Skeleton lines={3} /></div>}
 
-      {access.state === 'locked' && <form className="card" onSubmit={(event) => { event.preventDefault(); void connect(); }}>
-        <h1>Conectar ao painel</h1>
-        <p className="card__hint">Use o token configurado em <code>FORJA_DASHBOARD_TOKEN</code> para abrir o workspace.</p>
-        <label htmlFor="dashboard-token">Token do painel</label>
-        <Input
-          id="dashboard-token"
-          type="password"
-          placeholder="Cole o token"
-          aria-invalid={error !== undefined}
-          aria-describedby={error === undefined ? undefined : 'token-error'}
-          autoComplete="off"
-          value={token}
-          onChange={(event) => { setToken(event.target.value); setError(undefined); }}
-        />
-        {error !== undefined && <div id="token-error" className="banner" role="alert"><span className="dot dot--crit" /><span>{error}</span></div>}
-        <div className="inline">
-          <button className="btn btn--primary" type="submit" disabled={busy || token.trim().length === 0}>{busy ? 'Verificando…' : 'Conectar'}</button>
-        </div>
-      </form>}
+        {access.state === 'unreachable' && <div className="access__state">
+          <h2>Servidor indisponível</h2>
+          <div className="banner" role="alert"><span className="dot dot--crit" aria-hidden="true" /><span>{access.message}</span></div>
+          <p className="card__hint">Confira se o processo do painel continua ativo no terminal. O comando de início sobe a API e a interface juntos.</p>
+          <div className="inline">
+            <button className="btn btn--primary" disabled={busy} onClick={() => { setBusy(true); void probeAccess().then((next) => { setBusy(false); onChange(next); }); }}>{busy ? 'Tentando…' : 'Tentar de novo'}</button>
+          </div>
+        </div>}
+
+        {access.state === 'locked' && <form className="access__form" onSubmit={(event) => { event.preventDefault(); void connect(); }}>
+          <h2>Conectar ao painel</h2>
+          <p className="card__hint">Use o token exibido no terminal onde o painel foi iniciado.</p>
+          <label htmlFor="dashboard-token">Token do painel</label>
+          <Input
+            id="dashboard-token"
+            type="password"
+            placeholder="Cole o token"
+            aria-invalid={error !== undefined}
+            aria-describedby={error === undefined ? undefined : 'token-error'}
+            autoComplete="off"
+            value={token}
+            onChange={(event) => { setToken(event.target.value); setError(undefined); }}
+          />
+          {error !== undefined && <div id="token-error" className="banner" role="alert"><span className="dot dot--crit" aria-hidden="true" /><span>{error}</span></div>}
+          <div className="inline">
+            <button className="btn btn--primary" type="submit" disabled={busy || token.trim().length === 0}>{busy ? 'Verificando…' : 'Conectar'}</button>
+          </div>
+        </form>}
+      </section>
     </div>
   </div>;
 }

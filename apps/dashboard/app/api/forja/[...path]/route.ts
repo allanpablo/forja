@@ -1,11 +1,9 @@
 // @ts-expect-error Next resolves the adjacent TypeScript helper.
 import { buildApprovalDecisionBody } from '../approval';
 // @ts-expect-error Next resolves the adjacent TypeScript helper.
-import { isCallerAuthorized, matchesAllowedPrefix } from '../guard';
+import { buildProxyPath, isCallerAuthorized, isDashboardRouteAllowed, isSameOriginPost } from '../guard';
 // @ts-expect-error Next resolves the adjacent TypeScript helper.
 import { capabilityIdFromExecutePath, isReadOnlyCapability } from '../capabilities';
-
-const allowedPrefixes = ['/control-plane/metrics', '/observability/observations', '/events', '/executions/', '/graph/query', '/graph/impact', '/approvals', '/capabilities'];
 
 export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }): Promise<Response> { return forward(request, await context.params, 'GET'); }
 export async function POST(request: Request, context: { params: Promise<{ path: string[] }> }): Promise<Response> { return forward(request, await context.params, 'POST'); }
@@ -16,7 +14,9 @@ async function forward(request: Request, params: { path: string[] }, method: 'GE
   // credential (FORJA_API_TOKEN, below) on an unauthenticated caller's behalf.
   if (!isCallerAuthorized(request)) return new Response(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'Dashboard caller authentication required' } }), { status: 403, headers: { 'content-type': 'application/json' } });
   const path = `/${params.path.join('/')}`;
-  if (!allowedPrefixes.some((prefix) => matchesAllowedPrefix(path, prefix))) return new Response(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'Dashboard route is not allowed' } }), { status: 403, headers: { 'content-type': 'application/json' } });
+  const upstreamPath = buildProxyPath(params.path);
+  if (upstreamPath === null || !isDashboardRouteAllowed(method, path)) return new Response(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'Dashboard route is not allowed' } }), { status: 403, headers: { 'content-type': 'application/json' } });
+  if (method === 'POST' && !isSameOriginPost(request)) return new Response(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'Cross-origin dashboard requests are not allowed' } }), { status: 403, headers: { 'content-type': 'application/json' } });
   const backend = process.env.FORJA_API_URL ?? 'http://localhost:3000';
   const token = process.env.FORJA_API_TOKEN;
   // ADR-0022, condição de retomada #2: o que o painel alcança é derivado do que o servidor declara,
@@ -41,7 +41,7 @@ async function forward(request: Request, params: { path: string[] }, method: 'GE
       catch (error: unknown) { return new Response(JSON.stringify({ error: { code: 'APPROVAL_CONFIGURATION', message: error instanceof Error ? error.message : 'Approval configuration is invalid' } }), { status: 503, headers: { 'content-type': 'application/json' } }); }
     } else body = await request.arrayBuffer();
   }
-  const response = await fetch(`${backend}/api${path}${new URL(request.url).search}`, { method, headers, body, cache: 'no-store' });
+  const response = await fetch(`${backend}/api${upstreamPath}${new URL(request.url).search}`, { method, headers, body, cache: 'no-store' });
   const responseHeaders = new Headers({ 'content-type': response.headers.get('content-type') ?? 'application/json' });
   const cacheControl = response.headers.get('cache-control');
   if (cacheControl !== null) responseHeaders.set('cache-control', cacheControl);

@@ -15,10 +15,33 @@ import { timingSafeEqual } from 'node:crypto';
  * semantics for URL path segments (and platform-dependent via `path.sep`); this applies the same
  * boundary principle directly on `/`, which is always the URL path separator.
  */
-export function matchesAllowedPrefix(pathname: string, prefix: string): boolean {
-  if (pathname === prefix) return true;
-  const boundary = prefix.endsWith('/') ? prefix : `${prefix}/`;
-  return pathname.startsWith(boundary);
+/** Encodes each URL segment independently so URL parsing cannot reinterpret delimiters. */
+export function buildProxyPath(segments: readonly string[]): string | null {
+  if (segments.length === 0) return null;
+  if (segments.some((segment) => segment.length === 0 || segment === '.' || segment === '..' || /[\/\\\0]/.test(segment))) return null;
+  return `/${segments.map((segment) => encodeURIComponent(segment)).join('/')}`;
+}
+
+/** Explicit method and route allowlist for the operations rendered by the dashboard. */
+export function isDashboardRouteAllowed(method: 'GET' | 'POST', pathname: string): boolean {
+  if (method === 'GET') {
+    return pathname === '/control-plane/metrics'
+      || pathname === '/observability/observations'
+      || pathname === '/events'
+      || pathname === '/graph/query'
+      || pathname === '/graph/impact'
+      || pathname === '/approvals'
+      || pathname === '/capabilities';
+  }
+  return /^\/approvals\/[^/]+\/decide$/.test(pathname)
+    || /^\/executions\/[^/]+\/(?:pause|cancel)$/.test(pathname)
+    || /^\/capabilities\/[^/]+\/execute$/.test(pathname);
+}
+
+/** Browser-origin check for cookie-authenticated mutations; non-browser clients may omit Origin. */
+export function isSameOriginPost(request: Request): boolean {
+  const origin = request.headers.get('origin');
+  return origin === null || origin === new URL(request.url).origin;
 }
 
 /**
