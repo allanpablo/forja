@@ -18,6 +18,10 @@
 
 <p align="center"><sub>🌐 <a href="README.md">English</a> · <strong>Português</strong></sub></p>
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/allanpablo/forja/main/docs/marketing/forja-lancamento.png" alt="Mock de divulgação da Forja: contexto, processo e memória para o trabalho com IA" width="100%">
+</p>
+
 ---
 
 ## Por que a Forja existe
@@ -68,6 +72,19 @@ Resultado: gates básicos prontos.                    # governança executável,
 ```
 
 E cada comando acima ficou gravado em `.context/forja-runs.jsonl` — quando a governança pergunta "o processo foi seguido?", a resposta é um arquivo, não uma promessa.
+
+## O painel local
+
+Além do fluxo CLI-first, o checkout oferece um painel local para acompanhar rastreabilidade,
+custos observados, gates e operação supervisionada. Inicie com `npm run dashboard:local`; o
+acesso usa o token mostrado no terminal e os projetos continuam no workspace local.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/allanpablo/forja/main/docs/marketing/forja-painel-acesso.png" alt="Tela real de acesso ao painel local da Forja em desktop" width="72%">
+  <img src="https://raw.githubusercontent.com/allanpablo/forja/main/docs/marketing/forja-painel-mobile.png" alt="Tela real de acesso ao painel local da Forja em celular" width="22%">
+</p>
+
+<p align="center"><sub>Capturas do painel local em desktop e celular. O acesso é protegido por token.</sub></p>
 
 ## Por que não só…?
 

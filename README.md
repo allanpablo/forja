@@ -18,6 +18,10 @@
 
 <p align="center"><sub>🌐 <strong>English</strong> · <a href="README.pt-BR.md">Português</a></sub></p>
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/allanpablo/forja/main/docs/marketing/forja-lancamento.png" alt="Forja launch artwork: context, process and memory for AI-assisted engineering" width="100%">
+</p>
+
 ---
 
 ## Proof from real work
@@ -81,6 +85,19 @@ Result: baseline gates ready.                         # executable governance, n
 
 And each command above was recorded in `.context/forja-runs.jsonl` — when governance asks "was the
 process followed?", the answer is a file, not a promise.
+
+## The local dashboard
+
+The checkout also includes an optional local dashboard for acceptance-criteria traceability,
+observed costs, gates and supervised operations. Start it with `npm run dashboard:local`; access
+uses the token shown in the terminal, and your projects stay in the local workspace.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/allanpablo/forja/main/docs/marketing/forja-painel-acesso.png" alt="Real screenshot of Forja's local dashboard access screen on desktop" width="72%">
+  <img src="https://raw.githubusercontent.com/allanpablo/forja/main/docs/marketing/forja-painel-mobile.png" alt="Real screenshot of Forja's local dashboard access screen on mobile" width="22%">
+</p>
+
+<p align="center"><sub>Local dashboard captures on desktop and mobile. Access is token-protected.</sub></p>
 
 ## Why not just…?
 
