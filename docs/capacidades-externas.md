@@ -74,7 +74,8 @@ O `forja tools:doctor` diz o que falta e como instalar. Para as capacidades dest
 
 ```bash
 # codegraph — binário no PATH (o .mcp.json versionado faz o resto)
-npm i -g @codegraph/cli
+npm i -g @colbymchenry/codegraph
+codegraph install
 
 # harness — clonar o repo e registrar como marketplace local
 git clone https://github.com/revfactory/harness ~/tools/harness

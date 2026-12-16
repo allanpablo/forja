@@ -34,7 +34,7 @@ const TOOLS = [
     name: 'codegraph',
     probe: ['codegraph', ['--version']],
     role: 'Code intelligence: chamadores, blast radius, mapa de impacto (ADR-0017).',
-    install: 'npm i -g @codegraph/cli',
+    install: 'npm i -g @colbymchenry/codegraph && codegraph install',
     gate: 'forja code:check / code:impact',
   },
   {

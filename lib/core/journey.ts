@@ -27,7 +27,7 @@ function snapshot(dir: string): Map<string, string> {
   const out = new Map<string, string>();
   const walk = (d: string) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '.git' || e.name === '.context') continue;
+      if (e.name === 'node_modules' || e.name === '.git' || e.name === '.context' || e.name === '.next') continue;
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.isFile()) { const st = fs.statSync(p); out.set(path.relative(dir, p), `${st.mtimeMs}:${st.size}`); }
